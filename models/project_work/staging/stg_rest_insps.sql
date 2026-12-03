@@ -1,16 +1,11 @@
--- Clean and standardize 311 DOT service request data
+-- Clean and standardize nyc restaurant inspections (edited from nyc dot data)
 -- One row per service request
  WITH source AS ( SELECT * FROM {{ source('raw', 'source_nyc_inspection_results') }}
 ), -- Easier to refer to the dbt reference to a long name table this way
 
 cleaned AS (
-    SELECT 
-    -- Get all columns from source, except ones we're transforming below
-    -- To do cleaning on them or explicitly cast them as types just in case
-    * EXCEPT (
-        camis,
+    SELECT * EXCEPT (
         inspection_date,
-        score,
         grade_date,
         record_date,
         boro,
@@ -19,21 +14,16 @@ cleaned AS (
         longitude,
         building,
         street
-        )
     ), 
-
--- Identifiers
-CAST(camis AS STRING) AS inspection_id, 
 
 -- Date/Time
 CAST(inspection_date AS TIMESTAMP) AS insp_date, 
-CAST(grade_date AS TIMESTAMP) AS gr_date,
+--CAST(grade_date AS TIMESTAMP) AS gr_date,
 CAST(record_date AS TIMESTAMP) AS rec_date, 
 
 -- Location - clean zip code, handling several common zip code data problems
 CASE 
     WHEN UPPER(TRIM(CAST(zipcode AS STRING))) IN ('N/A','NA') THEN NULL 
-    WHEN UPPER(TRIM(CAST(zipcode AS STRING))) = 'ANONYMOUS' THEN 'Anonymous' 
     WHEN LENGTH(CAST(zipcode AS STRING)) = 5 THEN CAST(zipcode AS STRING) 
     WHEN LENGTH(CAST(zipcode AS STRING)) = 9 THEN CAST(zipcode AS STRING) 
     WHEN LENGTH(CAST(zipcode AS STRING)) = 10 
@@ -57,19 +47,17 @@ CAST(street AS STRING) AS street_name,
 CAST(latitude AS DECIMAL) AS latitude, 
 CAST(longitude AS DECIMAL) AS longitude, 
 
-
 -- Metadata
 CURRENT_TIMESTAMP() AS _stg_loaded_at 
 
 FROM source 
-
 -- Filters
-WHERE insp_date IS NOT NULL
-AND borough IS NOT NULL 
+WHERE inspection_date IS NOT NULL
+AND record_date IS NOT NULL
+AND boro IS NOT NULL 
 
 -- Deduplicate
 QUALIFY ROW_NUMBER() OVER (PARTITION BY unique_key ORDER BY created_date DESC) = 1
 )
 
-SELECT * FROM cleaned 
--- All should be part of this table after running: stg_nyc_311_dot
+SELECT * FROM cleaned
