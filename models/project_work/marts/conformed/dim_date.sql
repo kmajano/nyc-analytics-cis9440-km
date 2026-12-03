@@ -18,16 +18,16 @@ all_dates AS
    WHERE closed_date IS NOT NULL
    UNION DISTINCT -- All the dates in the column filing_date in this data source –
  -- TODO: replace filing_date with a date type column from YOUR second staging
- SELECT DISTINCT CAST(filing_date AS DATE) AS full_date
+ SELECT DISTINCT CAST(insp_date AS DATE) AS full_date
    FROM stg_second
-   WHERE filing_date IS NOT NULL
+   WHERE insp_date IS NOT NULL
    UNION DISTINCT -- All the distinct dates in another column in data source called
  -- current_status_date
  -- TODO: replace current_status_date with any appropriate col OR delete chunk
  SELECT DISTINCT CAST(insp_date AS DATE) AS full_date
    FROM stg_second
-   WHERE current_status_date IS NOT NULL -- TODO: Add other similar chunks if more date fields... with UNION DISTINCT
-), -- Date dimension with NYC fiscal year, Jul 1 - Jun 30, diff from federal
+   WHERE insp_date IS NOT NULL -- TODO: Add other similar chunks if more date fields...w UNION DISTINCT
+), -- Date dimension w NYC fiscal year, Jul 1 - Jun 30, diff from federal
 date_dimension AS
   (SELECT {{ dbt_utils.generate_surrogate_key(['full_date']) }} AS date_key,
                                                               full_date,
