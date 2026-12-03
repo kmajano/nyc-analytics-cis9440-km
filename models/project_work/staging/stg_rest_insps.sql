@@ -18,7 +18,6 @@ cleaned AS (
 
 -- Date/Time
 CAST(inspection_date AS TIMESTAMP) AS insp_date, 
---CAST(grade_date AS TIMESTAMP) AS gr_date,
 CAST(record_date AS TIMESTAMP) AS rec_date, 
 
 -- Location - clean zip code, handling several common zip code data problems
@@ -54,10 +53,9 @@ FROM source
 -- Filters
 WHERE inspection_date IS NOT NULL
 AND record_date IS NOT NULL
-AND boro IS NOT NULL 
 
 -- Deduplicate
-QUALIFY ROW_NUMBER() OVER (PARTITION BY unique_key ORDER BY created_date DESC) = 1
+QUALIFY ROW_NUMBER() OVER (PARTITION BY camis ORDER BY inspection_date DESC) = 1
 )
 
 SELECT * FROM cleaned
