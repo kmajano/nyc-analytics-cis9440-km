@@ -2,9 +2,9 @@
 -- Grain: one row per distinct (complaint_type, descriptor) combination.
  WITH stg_311 AS
   (SELECT *
-   FROM {{ ref('YOUR-STAGING-DOT-311-SRs-MODEL-NAME-HERE') }}),
+   FROM {{ ref('stg_nyc_311_dot') }}),
       distinct_complaint_types AS
-  (SELECT DISTINCT ????????
+  (SELECT DISTINCT CASE ( complaint_type AS string ) AS complaint_type
    FROM stg_311
    WHERE complaint_type IS NOT NULL),
       enriched AS
@@ -28,9 +28,9 @@
   (SELECT {{ dbt_utils.generate_surrogate_key([
             'complaint_type', 'descriptor'
         ]) }} AS complaint_type_key,
-            ??????,
-                 ??????,
-                      ??????
+            descriptor,
+            complaint_type,
+            complaint_category
    FROM enriched)
 SELECT *
 FROM dim_complaint_type
