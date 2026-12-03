@@ -4,7 +4,8 @@
   (SELECT *
    FROM {{ ref('stg_nyc_311_dot') }}),
       distinct_complaint_types AS
-  (SELECT DISTINCT CASE ( complaint_type AS string ) AS complaint_type
+  (SELECT DISTINCT CAST ( complaint_type AS string ) AS complaint_type,
+   CAST (descriptor AS string) AS descriptor
    FROM stg_311
    WHERE complaint_type IS NOT NULL),
       enriched AS
