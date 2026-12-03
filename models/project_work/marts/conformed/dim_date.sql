@@ -1,0 +1,77 @@
+-- Date dimension shared by DOT 311 service requests and DOB NOW job filings
+-- Build initial CTEs for Jinja syntax to make refs to staging models easier
+-- TODO: Replace ref with your staging model name
+WITH stg_311 AS
+  (SELECT *
+   FROM {{ ref('stg_nyc_311_dot') }}), -- TODO: Replace ref with your staging model name
+stg_second AS
+  (SELECT *
+   FROM {{ ref('stg_rest_insps') }}), -- Then union dates from the staging data together, collecting all poss dates
+all_dates AS
+  (-- 311 service requests: dates in created_date in 311 data
+ SELECT DISTINCT CAST(created_date AS DATE) AS full_date
+   FROM stg_311
+   WHERE created_date IS NOT NULL
+   UNION DISTINCT -- 311 service requests: dates in closed_date in 311 data
+ SELECT DISTINCT CAST(closed_date AS DATE) AS full_date
+   FROM stg_311
+   WHERE closed_date IS NOT NULL
+   UNION DISTINCT -- All the dates in the column filing_date in this data source –
+ -- TODO: replace filing_date with a date type column from YOUR second staging
+ SELECT DISTINCT CAST(filing_date AS DATE) AS full_date
+   FROM stg_second
+   WHERE filing_date IS NOT NULL
+   UNION DISTINCT -- All the distinct dates in another column in data source called
+ -- current_status_date
+ -- TODO: replace current_status_date with any appropriate col OR delete chunk
+ SELECT DISTINCT CAST(insp_date AS DATE) AS full_date
+   FROM stg_second
+   WHERE current_status_date IS NOT NULL -- TODO: Add other similar chunks if more date fields... with UNION DISTINCT
+), -- Date dimension with NYC fiscal year, Jul 1 - Jun 30, diff from federal
+date_dimension AS
+  (SELECT {{ dbt_utils.generate_surrogate_key(['full_date']) }} AS date_key,
+                                                              full_date,
+                                                              EXTRACT(YEAR
+                                                                      FROM full_date) AS YEAR,
+                                                              EXTRACT(QUARTER
+                                                                      FROM full_date) AS QUARTER,
+                                                              EXTRACT(MONTH
+                                                                      FROM full_date) AS MONTH,
+                                                              FORMAT_DATE('%B', full_date) AS month_name,
+                                                              EXTRACT(DAY
+                                                                      FROM full_date) AS day_of_month,
+                                                              EXTRACT(DAYOFWEEK
+                                                                      FROM full_date) AS day_of_week,
+                                                              FORMAT_DATE('%A', full_date) AS weekday_name,
+                                                              EXTRACT(DAYOFWEEK
+                                                                      FROM full_date) IN (1,
+                                                                                          7) AS is_weekend,
+                                                                                         CASE
+                                                                                             WHEN EXTRACT(MONTH
+                                                                                                          FROM full_date) >= 7 THEN EXTRACT(YEAR
+                                                                                                                                            FROM full_date) + 1
+                                                                                             ELSE EXTRACT(YEAR
+                                                                                                          FROM full_date)
+                                                                                         END AS fiscal_year
+   FROM all_dates), -- Null placeholder row: to handle NULL values.
+-- Building fact tables should COALESCE a null source date to this key
+-- Keeps all fact and date_dim joins INNER JOINs safely
+-- Kimball convention to be explicit. (More to come on this)
+ null_placeholder AS
+  (SELECT '-1' AS date_key,
+          CAST(NULL AS DATE) AS full_date,
+          CAST(NULL AS INT64) AS YEAR,
+          CAST(NULL AS INT64) AS QUARTER,
+          CAST(NULL AS INT64) AS MONTH,
+          CAST(NULL AS STRING) AS month_name,
+          CAST(NULL AS INT64) AS day_of_month,
+          CAST(NULL AS INT64) AS day_of_week,
+          CAST(NULL AS STRING) AS weekday_name,
+          CAST(NULL AS BOOLEAN) AS is_weekend,
+          CAST(NULL AS INT64) AS fiscal_year) -- make sure BQ knows the col types
+
+SELECT *
+FROM date_dimension
+UNION ALL
+SELECT *
+FROM null_placeholder
