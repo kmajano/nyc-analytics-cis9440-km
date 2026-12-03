@@ -7,18 +7,16 @@
   (SELECT *
    FROM {{ ref('stg_rest_insps') }}),
       all_locations AS
-  (SELECT DISTINCT CAST(borough AS string ) AS boro_zip
+  (SELECT DISTINCT CAST(borough AS string ) AS full_location
    FROM stg_311
    WHERE borough IS NOT NULL
      OR zip IS NOT NULL
-   UNION DISTINCT SELECT DISTINCT CAST(borough AS string) AS boro_zip
+   UNION DISTINCT SELECT DISTINCT CAST(borough AS string) AS full_location
    FROM stg_second
    WHERE borough IS NOT NULL
      OR zip IS NOT NULL),
       location_dimension AS
-  (SELECT {{ dbt_utils.generate_surrogate_key([
-            'Borough', 'zip'
-        ]) }} AS location_key,
+  (SELECT {{ dbt_utils.generate_surrogate_key(['full_location']) }} AS location_key,
             borough,
             zip
    FROM all_locations), -- Null placeholder row to handle NULL values.
