@@ -9,7 +9,7 @@ with stg_insps as (
 
 dim_violation as (
     select
-        {{ dbt_utils.generate_surrogate_key(['violation_code']) }} as violation_key,
+        {{dbt_utils.generate_surrogate_key(['violation_code']) }} as violation_key,
         cast(violation_code as string)        as violation_code,
         cast(violation_description as string) as violation_description
     from stg_insps
