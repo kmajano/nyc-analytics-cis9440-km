@@ -15,7 +15,10 @@ select
         when borough is null and zip is null then '-1'
         else {{ dbt_utils.generate_surrogate_key(['borough', 'zip']) }}
     end as location_key,
-
+    case
+    when camis is null then '-1'
+    else {{ dbt_utils.generate_surrogate_key(['camis']) }}
+    end as restaurant_key,
     case
         when complaint_type is null then '-1'
         else {{ dbt_utils.generate_surrogate_key(['complaint_type', 'descriptor']) }}
