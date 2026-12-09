@@ -4,7 +4,7 @@
 -- Grain: one row per request_id.
 
 with stg as (
-    select * from {{ ref('stg_nyc_311_dot') }}
+    select * from {{ ref('stg_rest_insps') }}
 )
 
 select
@@ -31,12 +31,6 @@ select
     method_of_submission,
 
     -- Measures / flags
-    closed_date is not null as is_closed,
-    case
-        when closed_date is not null and closed_date >= created_date
-            then timestamp_diff(closed_date, created_date, hour)
-    end as resolution_hours,
-
     latitude,
     longitude
 from stg
