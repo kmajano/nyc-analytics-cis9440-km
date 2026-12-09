@@ -16,9 +16,14 @@ select
         else {{ dbt_utils.generate_surrogate_key(['borough', 'zip']) }}
     end as location_key,
 
-    insp_date   as inspection_date,
+    case
+        when violation_code is null then '-1'
+        else {{ dbt_utils.generate_surrogate_key(['violation_code']) }}
+    end as violation_key,
+
+    insp_date  as inspection_date,
     grade_date,
-    rec_date    as record_date,
+    rec_date   as record_date,
 
     inspection_type,
     action,
