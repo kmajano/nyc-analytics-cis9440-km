@@ -17,7 +17,7 @@ with stg_insps as (
 
 dim_restaurant as (
     select 
-        {{dbt.utils.dbt_utils.generate_surrogate_key(['camis'])}} as restaurant_key,
+        {{dbt_utils.generate_surrogate_key(['camis'])}} as restaurant_key,
         camis,
         restaurant_name,
         cuisine_description,
