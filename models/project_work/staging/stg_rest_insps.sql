@@ -1,61 +1,50 @@
--- Clean and standardize nyc restaurant inspections (edited from nyc dot data)
--- One row per service request
- WITH source AS ( SELECT * FROM {{ source('raw', 'source_nyc_inspection_results') }}
-), -- Easier to refer to the dbt reference to a long name table this way
+-- Clean and standardize NYC restaurant inspections
+-- Grain: one row per (camis, inspection_date, violation_code)
+with source as (
+    select * from {{ source('raw', 'source_nyc_inspection_results') }}
+),
 
-cleaned AS (
-    SELECT * EXCEPT (
-        inspection_date,
-        grade_date,
-        record_date,
-        boro,
-        zipcode,
-        latitude,
-        longitude,
-        building,
-        street
-    ), 
+cleaned as (
+    select
+        * except (
+            inspection_date, grade_date, record_date,
+            boro, zipcode, latitude, longitude, building, street
+        ),
 
--- Date/Time
-CAST(inspection_date AS TIMESTAMP) AS insp_date, 
-CAST(record_date AS TIMESTAMP) AS rec_date, 
+        -- Dates
+        safe_cast(inspection_date as timestamp) as insp_date,
+        safe_cast(grade_date as timestamp)      as grade_date,
+        safe_cast(record_date as timestamp)     as rec_date,
 
--- Location - clean zip code, handling several common zip code data problems
-CASE 
-    WHEN UPPER(TRIM(CAST(zipcode AS STRING))) IN ('N/A','NA') THEN NULL 
-    WHEN LENGTH(CAST(zipcode AS STRING)) = 5 THEN CAST(zipcode AS STRING) 
-    WHEN LENGTH(CAST(zipcode AS STRING)) = 9 THEN CAST(zipcode AS STRING) 
-    WHEN LENGTH(CAST(zipcode AS STRING)) = 10 
-        AND REGEXP_CONTAINS(CAST(zipcode AS STRING), r'^\d{5}-\d{4}') 
-    THEN CAST(zipcode AS STRING) 
-    ELSE NULL 
-END AS zip, 
+        -- Zip: 5-digit standard, matching the 311 staging model
+        case
+            when regexp_contains(trim(cast(zipcode as string)), r'^\d{5}(-?\d{4})?$')
+                then left(trim(cast(zipcode as string)), 5)
+            else null
+        end as zip,
 
--- Location - standardized borough, just in case
-CASE 
-    WHEN UPPER(TRIM(boro)) IN ('MANHATTAN', 'NEW YORK COUNTY') THEN 'Manhattan' 
-    WHEN UPPER(TRIM(boro)) IN ('BRONX','THE BRONX') THEN 'Bronx' 
-    WHEN UPPER(TRIM(boro)) IN ('BROOKLYN','KINGS COUNTY') THEN 'Brooklyn' 
-    WHEN UPPER(TRIM(boro)) IN ('QUEENS','QUEEN','QUEENS COUNTY') THEN 'Queens' 
-    WHEN UPPER(TRIM(boro)) IN ('STATEN ISLAND','RICHMOND COUNTY') THEN 'Staten Island' 
-    ELSE 'UNKNOWN or CITYWIDE' 
-END AS borough, 
+        case
+            when upper(trim(boro)) in ('MANHATTAN', 'NEW YORK COUNTY') then 'Manhattan'
+            when upper(trim(boro)) in ('BRONX', 'THE BRONX') then 'Bronx'
+            when upper(trim(boro)) in ('BROOKLYN', 'KINGS COUNTY') then 'Brooklyn'
+            when upper(trim(boro)) in ('QUEENS', 'QUEEN', 'QUEENS COUNTY') then 'Queens'
+            when upper(trim(boro)) in ('STATEN ISLAND', 'RICHMOND COUNTY') then 'Staten Island'
+            else 'UNKNOWN or CITYWIDE'
+        end as borough,
 
-CAST(building AS STRING) AS incident_address, 
-CAST(street AS STRING) AS street_name, 
-CAST(latitude AS DECIMAL) AS latitude, 
-CAST(longitude AS DECIMAL) AS longitude, 
+        cast(building as string) as incident_address,
+        cast(street as string)   as street_name,
+        safe_cast(latitude as float64)  as latitude,
+        safe_cast(longitude as float64) as longitude,
 
--- Metadata
-CURRENT_TIMESTAMP() AS _stg_loaded_at 
-
-FROM source 
--- Filters
-WHERE inspection_date IS NOT NULL
-AND record_date IS NOT NULL
-
--- Deduplicate
-QUALIFY ROW_NUMBER() OVER (PARTITION BY camis ORDER BY inspection_date DESC) = 1
+        current_timestamp() as _stg_loaded_at
+    from source
+    where inspection_date is not null
+      and record_date is not null
+    qualify row_number() over (
+        partition by camis, inspection_date, violation_code
+        order by record_date desc
+    ) = 1
 )
 
-SELECT * FROM cleaned
+select * from cleaned

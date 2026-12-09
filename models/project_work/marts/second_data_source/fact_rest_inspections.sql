@@ -1,39 +1,31 @@
 {{ config(materialized='table') }}
 
--- Fact: nyc restaurant inspections
--- Grain: one row per CAMI
+-- Fact: NYC restaurant inspections
+-- Grain: one row per (camis, inspection_date, violation_code).
 
 with stg as (
-    select * from {{ ref('stg_nyc_311_dot') }}
+    select * from {{ ref('stg_rest_insps') }}
 )
 
-select 
-
 select
-    inspection_id,
+    {{ dbt_utils.generate_surrogate_key(['camis', 'insp_date', 'violation_code']) }} as inspection_violation_key,
+    camis,
 
-    -- Foreign keys: must be built exactly like the dimensions
     case
         when borough is null and zip is null then '-1'
         else {{ dbt_utils.generate_surrogate_key(['borough', 'zip']) }}
     end as location_key,
 
-    -- Dates
-    created_date,
-    closed_date,
-
-    -- Degenerate attributes
-    inspection_date,
+    insp_date   as inspection_date,
     grade_date,
-    record_date,
+    rec_date    as record_date,
 
-
-    -- Measures / flags
-    closed_date is not null as is_closed,
-    case
-        when closed_date is not null and closed_date >= created_date
-            then timestamp_diff(closed_date, created_date, hour)
-    end as resolution_hours,
+    inspection_type,
+    action,
+    violation_code,
+    grade,
+    score,
+    critical_flag = 'Critical' as is_critical,
 
     latitude,
     longitude
