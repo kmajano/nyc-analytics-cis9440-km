@@ -1,3 +1,6 @@
+{{ config(materialized='table') }}
+
+
 WITH restaurant_info AS (
     SELECT
         app.location_key,
