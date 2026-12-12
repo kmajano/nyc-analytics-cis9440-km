@@ -29,7 +29,7 @@ SELECT
     coalesce(r.unique_inspec) AS unique_inspec,
 
 -- every location in model
-FROM '{{ ref('dim_location') }}'| loc
+FROM '{{ ref('dim_location') }}' loc
 LEFT JOIN complaint_counts c ON loc.location_key = c.location_key
 LEFT JOIN restaurant_info r ON loc.location_key = r.location_key
 
