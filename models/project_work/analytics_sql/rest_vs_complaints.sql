@@ -21,7 +21,7 @@ complaint_counts AS (
 SELECT
     loc.location_key,
     loc.borough,
-    loc.zip_code,
+    loc.zip,
     COALESCE(r.total_rests, 0) AS total_rests,
     COALESCE(r.unique_inspec, 0) AS unique_inspec,
     COALESCE(c.total_complaints, 0) AS total_complaints,
