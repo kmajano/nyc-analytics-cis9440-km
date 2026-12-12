@@ -48,7 +48,7 @@ typed as (
 
         current_timestamp() as _stg_loaded_at
     from source
-    where (upper(agency) = 'DOT' or agency_name like '%Transportation%')
+    where (upper(agency) = 'DOHMH' or agency_name like '%Health%')
       and unique_key is not null
       and borough is not null
       and safe_cast(created_date as timestamp)
