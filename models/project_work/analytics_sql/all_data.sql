@@ -58,7 +58,7 @@ SELECT
     u.event_type,
     u.detail,
     loc.borough,
-    loc.zip_code,
+    loc.zip,
     u.event_count,
     u.unique_inspec,
     u.critical_count
