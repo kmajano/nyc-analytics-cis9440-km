@@ -13,16 +13,6 @@
    DESCRIPTOR, -- Derived category, based on keywords appearing in descriptor
  -- Order matters due to CASE WHEN structure (worth considering)
  -- Match is case insensitive
-  CASE
-      WHEN LOWER(
-                 DESCRIPTOR) LIKE '%sidewalk%' THEN 'sidewalk'
-      WHEN LOWER(
-                 DESCRIPTOR) LIKE '%street%' THEN 'street'
-      WHEN LOWER(
-                 DESCRIPTOR) LIKE '%bike%' THEN 'bike'
-      WHEN LOWER(
-                 DESCRIPTOR) LIKE '%highway%' THEN 'highway'
-      ELSE 'other'
   END AS complaint_category
    FROM distinct_complaint_types),
       dim_complaint_type AS
