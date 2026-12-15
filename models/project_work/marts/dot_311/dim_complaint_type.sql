@@ -8,7 +8,32 @@
    CAST (descriptor AS string) AS descriptor
    FROM stg_311
    WHERE complaint_type IS NOT NULL),
-      enriched AS
+      enriched AS (
+    SELECT
+        agency,
+        complaint_type,
+        descriptor,
+        CASE
+            -- DOHMH: food safety
+            WHEN LOWER(complaint_type) IN (
+                'food establishment', 'food poisoning', 'mobile food vendor',
+                'calorie labeling', 'trans fat'
+            ) THEN 'Food Safety'
+
+            -- DOHMH: water quality
+            WHEN LOWER(complaint_type) IN (
+                'drinking water', 'bottled water', 'building drinking water tank'
+            ) THEN 'Water Quality'
+
+            -- DOHMH: pests and vectors
+            WHEN LOWER(complaint_type) IN (
+                'rodent', 'mosquitoes', 'standing water', 'harboring bees/wasps',
+                'trapping pigeon', 'unsanitary pigeon condition', 'poison ivy'
+            ) THEN 'Pests & Vectors'
+            ELSE 'Other'
+        END AS complaint_category
+    FROM distinct_complaint_types
+)
   (SELECT complaint_type,
    DESCRIPTOR, -- Derived category, based on keywords appearing in descriptor
  -- Order matters due to CASE WHEN structure (worth considering)
